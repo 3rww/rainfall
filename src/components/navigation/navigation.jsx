@@ -13,7 +13,8 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 
 import './navigation.css';
 
-const Navigation = () => {
+const Navigation = ({ onShowQueryControls, menuToggleRef }) => {
+  const [expanded, setExpanded] = useState(false);
   const dispatch = useAppDispatch();
   const tab = useAppSelector((state) => state.progress.tab);
   const globalNotice = useAppSelector((state) => state.globalConfig.globalNotice);
@@ -63,7 +64,7 @@ const Navigation = () => {
 
   return (
     <div className="nav-container">
-      <Navbar bg="primary" variant="dark" expand="md">
+      <Navbar bg="primary" variant="dark" expand="md" expanded={expanded} onToggle={setExpanded}>
         <Navbar.Brand className="d-none d-sm-block">
           <img className="nav-brand-logo" src={`${ROOT}static/assets/3rww_logo_full_inverse_transparent.png`} alt="3RWW Logo" />&nbsp;
           Rainfall
@@ -72,7 +73,7 @@ const Navigation = () => {
           <img className="nav-brand-logo-xs" src={`${ROOT}static/assets/3rww_logo_full_inverse_transparent.png`} alt="3RWW Logo" />&nbsp;
           Rainfall
         </Navbar.Brand>
-        <Navbar.Toggle aria-controls="basic-navbar-nav" />
+        <Navbar.Toggle ref={menuToggleRef} aria-controls="basic-navbar-nav" />
 
         <Navbar.Collapse id="basic-navbar-nav">
           <Nav variant="pills" className="me-auto py-2" defaultActiveKey={CONTEXT_TYPES.legacyRealtime}>
@@ -105,6 +106,20 @@ const Navigation = () => {
             </Nav.Item>
           </Nav>
           <Nav className="ms-auto">
+            <Nav.Item className="d-md-none">
+              <Nav.Link
+                as="button"
+                className="w-100 text-start"
+                aria-controls="query-controls"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setExpanded(false);
+                  onShowQueryControls();
+                }}
+              >
+                Query controls
+              </Nav.Link>
+            </Nav.Item>
             {globalNotice.show ? (
               <OverlayTrigger
                 trigger="click"

@@ -27,7 +27,7 @@
 
 .sidebar-column {
   height: 100%;
-  overflow-y: auto;
+  overflow: hidden;
   position: relative;
   min-height: 0;
   display: flex;
@@ -65,4 +65,43 @@
 
 .tab-content {
   padding-top: 0rem;
+}
+
+/* Match the navbar's md breakpoint: map-only below it, existing sidebar above. */
+.query-controls-panel {
+  --bs-offcanvas-width: min(100vw, 30rem);
+}
+
+.query-controls-panel.offcanvas-md .offcanvas-body {
+  display: block;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0;
+}
+
+@media (max-width: 767.98px) {
+  .sidebar-column {
+    flex: 0 0 0;
+    width: 0;
+    height: 0;
+    padding: 0;
+  }
+
+  .query-controls-panel .sidebar {
+    margin-bottom: 0;
+    padding-bottom: 1rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 768px) {
+  .query-controls-panel {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .query-controls-panel.offcanvas-md .offcanvas-body {
+    height: 100%;
+    flex-grow: 1;
+  }
 }
