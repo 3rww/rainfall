@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useCallback, useState } from 'react';
 import {
   Row,
   Col,
@@ -35,6 +35,15 @@ const MAX_PIXEL_CHIPS = 10;
 
 const ActiveGeodataPicker = ({ contextType }) => {
   const dispatch = useAppDispatch();
+  const [menuPortalTarget, setMenuPortalTarget] = useState(() => document.body);
+  const setPickerContainer = useCallback((node) => {
+    if (node) {
+      // Keep mobile menus inside the drawer's stacking/focus context, but
+      // outside its scrolling body. Desktop retains its existing body portal.
+      setMenuPortalTarget(node.closest('.query-controls-panel[role="dialog"]') || document.body);
+    }
+  }, []);
+  const menuPosition = menuPortalTarget === document.body ? 'absolute' : 'fixed';
 
   const pixelFeatures = useAppSelector((state) => selectMapStyleSourceDataFeatures(state, 'pixel'));
   const gaugeFeatures = useAppSelector((state) => selectMapStyleSourceDataFeatures(state, 'gauge'));
@@ -87,7 +96,7 @@ const ActiveGeodataPicker = ({ contextType }) => {
   }, [contextType, dispatch]);
 
   return (
-    <div>
+    <div ref={setPickerContainer}>
       <Row className="g-0 mb-2">
         <Col>
           <strong>Where</strong>
@@ -124,7 +133,8 @@ const ActiveGeodataPicker = ({ contextType }) => {
                       value={selectedGauges}
                       onChange={handleSelectGauge}
                       options={gaugeOpts}
-                      menuPortalTarget={document.body}
+                      menuPortalTarget={menuPortalTarget}
+                      menuPosition={menuPosition}
                       isClearable
                     />
                   </Col>
@@ -151,7 +161,8 @@ const ActiveGeodataPicker = ({ contextType }) => {
                       hideSelectedOptions={!summarizePixels}
                       onChange={handleSelectPixel}
                       options={pixelOpts}
-                      menuPortalTarget={document.body}
+                      menuPortalTarget={menuPortalTarget}
+                      menuPosition={menuPosition}
                       isClearable
                     />
                     {summarizePixels && (
@@ -177,7 +188,8 @@ const ActiveGeodataPicker = ({ contextType }) => {
                       value={selectedGeographies}
                       onChange={handleSelectGeography}
                       options={geographyOpts}
-                      menuPortalTarget={document.body}
+                      menuPortalTarget={menuPortalTarget}
+                      menuPosition={menuPosition}
                       isClearable
                     />
                   </Col>
