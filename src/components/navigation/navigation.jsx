@@ -60,7 +60,11 @@ const Navigation = ({ onShowQueryControls, menuToggleRef }) => {
       event.preventDefault();
     }
     dispatch(switchContext(contextType));
-  }, [dispatch]);
+    if (window.matchMedia('(max-width: 767.98px)').matches) {
+      setExpanded(false);
+      onShowQueryControls();
+    }
+  }, [dispatch, onShowQueryControls]);
 
   return (
     <div className="nav-container">
@@ -106,20 +110,6 @@ const Navigation = ({ onShowQueryControls, menuToggleRef }) => {
             </Nav.Item>
           </Nav>
           <Nav className="ms-auto">
-            <Nav.Item className="d-md-none">
-              <Nav.Link
-                as="button"
-                className="w-100 text-start"
-                aria-controls="query-controls"
-                aria-haspopup="dialog"
-                onClick={() => {
-                  setExpanded(false);
-                  onShowQueryControls();
-                }}
-              >
-                Query controls
-              </Nav.Link>
-            </Nav.Item>
             {globalNotice.show ? (
               <OverlayTrigger
                 trigger="click"

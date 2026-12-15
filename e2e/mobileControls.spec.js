@@ -20,9 +20,9 @@ const loadApp = async (page) => {
   await page.waitForFunction(() => Boolean(window.__APP_STORE__));
 };
 
-const openControls = async (page) => {
+const openControls = async (page, label = 'Real-Time Rainfall') => {
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
-  await page.getByRole('button', { name: 'Query controls', exact: true }).click();
+  await page.locator('#basic-navbar-nav .nav-link').filter({ hasText: label }).click();
   const drawer = page.getByRole('dialog', { name: 'Query controls', exact: true });
   await expect(drawer).toBeVisible();
   await expect(drawer).not.toHaveClass(/offcanvas-toggling/);
@@ -34,7 +34,7 @@ for (const width of [375, 600, 767]) {
   test(`mobile controls open and close at ${width}px without overflow`, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
     await loadApp(page);
-    await expect(page.getByRole('button', { name: 'Query controls', exact: true })).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Query controls', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Get Rainfall Data' })).not.toBeVisible();
     expect(await page.locator('.map-column').evaluate(el => el.getBoundingClientRect().width)).toBe(width);
     const drawer = await openControls(page);
@@ -90,11 +90,17 @@ test('desktop sidebar and breakpoint changes leave no blocking backdrop', async 
   await page.setViewportSize({ width: 1280, height: 900 });
   await loadApp(page);
   await expect(page.getByRole('button', { name: 'Toggle navigation' })).not.toBeVisible();
-  await expect(page.getByRole('button', { name: 'Query controls', exact: true })).not.toBeVisible();
+  await expect(page.getByRole('button', { name: 'Query controls', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Get Rainfall Data' })).toBeVisible();
   expect(await page.locator('.map-column').evaluate(el => el.getBoundingClientRect().width)).toBeCloseTo(1280 * 7 / 12, 0);
   await expect(page.locator('#query-controls .offcanvas-body')).toHaveCSS('overflow-y', 'auto');
   await page.screenshot({ path: join(tmpdir(), 'rainfall-desktop-sidebar.png') });
+  for (const label of ['Historical Rain Gauge', 'Calibrated Radar Rainfall', 'Real-Time Rainfall']) {
+    await page.locator('#basic-navbar-nav .nav-link').filter({ hasText: label }).click();
+    await expect(page.getByRole('tabpanel', { name: label, exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.offcanvas-backdrop')).toHaveCount(0);
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await openControls(page);
   await page.setViewportSize({ width: 768, height: 900 });
@@ -106,15 +112,23 @@ test('desktop sidebar and breakpoint changes leave no blocking backdrop', async 
   await expect(page.locator('.offcanvas-backdrop')).toHaveCount(0);
 });
 
-for (const label of ['Real-Time Rainfall', 'Historical Rain Gauge', 'Calibrated Radar Rainfall']) {
-  test(`hamburger opens the existing ${label} controls`, async ({ page }) => {
+for (const [label, context] of [
+  ['Real-Time Rainfall', 'legacyRealtime'],
+  ['Historical Rain Gauge', 'legacyGauge'],
+  ['Calibrated Radar Rainfall', 'legacyGarr']
+]) {
+  test(`mobile ${label} directly selects controls and reopens its active view`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await loadApp(page);
-    await page.getByRole('button', { name: 'Toggle navigation' }).click();
-    await page.locator('#basic-navbar-nav .nav-link').filter({ hasText: label }).click();
-    await page.getByRole('button', { name: 'Query controls', exact: true }).click();
-    const drawer = page.getByRole('dialog', { name: 'Query controls', exact: true });
-    await expect(drawer.getByRole('tabpanel', { name: label, exact: true })).toBeVisible();
-    await expect(drawer.getByRole('button', { name: 'Get Rainfall Data' })).toBeVisible();
+    // The second click selects the already-active view and must still open it.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const drawer = await openControls(page, label);
+      await expect(drawer.getByRole('tabpanel', { name: label, exact: true })).toBeVisible();
+      await expect(drawer.getByRole('button', { name: 'Get Rainfall Data' })).toBeVisible();
+      expect(await page.evaluate(() => window.__APP_STORE__.getState().progress.tab)).toBe(context);
+      await drawer.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Toggle navigation' })).toBeFocused();
+    }
   });
 }
