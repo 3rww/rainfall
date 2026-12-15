@@ -27,6 +27,16 @@
     max-height: calc(100% - 20px);
 }
 
+@media (max-width: 767.98px) {
+    /* The legend and Mapbox's control corner otherwise both stack at 2.
+       Raise the corner, not just its geocoder/suggestions descendants, so
+       expanded search stays above the legend but below navbar/drawer layers.
+       Mapbox keeps the corner pointer-events:none; uncovered legend stays usable. */
+    .map-viewport .mapboxgl-ctrl-top-right {
+        z-index: 3;
+    }
+}
+
 @media (min-width: 576px) { 
     .map-and-legend-container {
         min-height: 0;
