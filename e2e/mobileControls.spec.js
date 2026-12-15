@@ -23,11 +23,32 @@ const loadApp = async (page) => {
 const openControls = async (page, label = 'Real-Time Rainfall') => {
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
   await page.locator('#basic-navbar-nav .nav-link').filter({ hasText: label }).click();
-  const drawer = page.getByRole('dialog', { name: 'Query controls', exact: true });
+  const drawer = page.getByRole('dialog', { name: 'rainfall query', exact: true });
   await expect(drawer).toBeVisible();
   await expect(drawer).not.toHaveClass(/offcanvas-toggling/);
   await expect(page.locator('#basic-navbar-nav')).not.toHaveClass(/show/);
   return drawer;
+};
+
+const expectIntervalLayout = async (panel, vertical) => {
+  const options = panel.locator('input[name^="intervalRadios-"]');
+  const boxes = await options.evaluateAll((inputs) => inputs.map((input) => {
+    const option = input.closest('.form-check');
+    const { x, y, bottom } = option.getBoundingClientRect();
+    return { x, y, bottom, display: getComputedStyle(option).display };
+  }));
+  expect(boxes.length).toBeGreaterThan(1);
+  for (const box of boxes) expect(box.display).toBe(vertical ? 'block' : 'inline-block');
+  if (vertical) {
+    for (let index = 1; index < boxes.length; index += 1) {
+      expect(boxes[index].x).toBeCloseTo(boxes[0].x, 0);
+      expect(boxes[index].y).toBeGreaterThanOrEqual(boxes[index - 1].bottom);
+    }
+  } else {
+    // Inline options may wrap at narrow desktop widths, but should share a row.
+    expect(boxes[1].y).toBeCloseTo(boxes[0].y, 0);
+    expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
+  }
 };
 
 for (const width of [375, 600, 767]) {
@@ -38,6 +59,7 @@ for (const width of [375, 600, 767]) {
     await expect(page.getByRole('button', { name: 'Get Rainfall Data' })).not.toBeVisible();
     expect(await page.locator('.map-column').evaluate(el => el.getBoundingClientRect().width)).toBe(width);
     const drawer = await openControls(page);
+    await expectIntervalLayout(drawer.getByRole('tabpanel', { name: 'Real-Time Rainfall', exact: true }), true);
     await expect(drawer.getByRole('button', { name: 'Get Rainfall Data' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     if (width === 375) await page.screenshot({ path: join(tmpdir(), 'rainfall-mobile-open.png') });
@@ -98,6 +120,7 @@ test('desktop sidebar and breakpoint changes leave no blocking backdrop', async 
   for (const label of ['Historical Rain Gauge', 'Calibrated Radar Rainfall', 'Real-Time Rainfall']) {
     await page.locator('#basic-navbar-nav .nav-link').filter({ hasText: label }).click();
     await expect(page.getByRole('tabpanel', { name: label, exact: true })).toBeVisible();
+    await expectIntervalLayout(page.getByRole('tabpanel', { name: label, exact: true }), false);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.locator('.offcanvas-backdrop')).toHaveCount(0);
   }
@@ -124,6 +147,7 @@ for (const [label, context] of [
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const drawer = await openControls(page, label);
       await expect(drawer.getByRole('tabpanel', { name: label, exact: true })).toBeVisible();
+      await expectIntervalLayout(drawer.getByRole('tabpanel', { name: label, exact: true }), true);
       await expect(drawer.getByRole('button', { name: 'Get Rainfall Data' })).toBeVisible();
       expect(await page.evaluate(() => window.__APP_STORE__.getState().progress.tab)).toBe(context);
       await drawer.getByRole('button', { name: 'Close', exact: true }).click();

@@ -31,6 +31,7 @@ const IntervalPicker = ({ contextType, rainfallDataType }) => {
             <Form.Check
               checked={option === rollup}
               inline
+              className="d-block d-md-inline-block"
               key={`interval-${option}-${index}-${rainfallDataType}`}
               label={option}
               value={option}

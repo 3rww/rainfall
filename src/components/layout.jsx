@@ -56,7 +56,7 @@ const Layout = ({ showQueryControls, onHideQueryControls, onQueryControlsExited 
             aria-labelledby="query-controls-title"
           >
             <Offcanvas.Header closeButton className="d-md-none bg-primary text-white">
-              <Offcanvas.Title id="query-controls-title">Query controls</Offcanvas.Title>
+              <Offcanvas.Title id="query-controls-title">rainfall query</Offcanvas.Title>
             </Offcanvas.Header>
             <Offcanvas.Body>
               <Container className="sidebar mt-3">
